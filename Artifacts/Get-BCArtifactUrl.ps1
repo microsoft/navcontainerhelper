@@ -15,6 +15,7 @@
     - Latest: will sort on version, and return latest version.
     - Daily: will return the latest build from yesterday (ignoring builds from today). Daily only works with Sandbox artifacts.
     - Weekly: will return the latest build from last week (ignoring builds from this week). Weekly only works with Sandbox artifacts.
+      With Daily and Weekly, version (e.g. 26 or 26.1) limits the selection to that major or major.minor. The periodic build is then taken from the latest minor that matches version.
     - Closest: will return the closest version to the version specified in version (must be a full version number).
     - SecondToLastMajor: will return the latest version where Major version number is second to Last (used to get Next Minor version from insider).
     - Current: will return the currently active sandbox release.
@@ -79,10 +80,10 @@ try {
         else {
             $ignoreBuildsAfter = [DateTime]::Today.AddDays(-[datetime]::Today.DayOfWeek)
         }
-        if ($version -ne '' -or ($after) -or ($before)) {
-            throw 'You cannot specify version, before or after when selecting Daily or Weekly build'
+        if (($after) -or ($before)) {
+            throw 'You cannot specify before or after when selecting Daily or Weekly build'
         }
-        $current = Get-BCArtifactUrl -country $country -select Latest -doNotCheckPlatform:$doNotCheckPlatform
+        $current = Get-BCArtifactUrl -country $country -version $version -select Latest -doNotCheckPlatform:$doNotCheckPlatform
         Write-Verbose "Current build is $current"
         if ($current) {
             $currentversion = [System.Version]($current.Split('/')[4])
