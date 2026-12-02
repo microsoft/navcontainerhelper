@@ -93,11 +93,11 @@ try {
         }
 
         $folders = @()
-        if ($caches.Contains('all') -or $caches.Contains('calSourceCache')) {
+        if ($caches.Contains('all') -or $caches.Contains('calsourcecache')) {
             $folders += @("extensions\original-*-??","extensions\original-*-??-newsyntax")
         }
     
-        if ($caches.Contains('all') -or $caches.Contains('filesCache')) {
+        if ($caches.Contains('all') -or $caches.Contains('filescache')) {
             $folders += @("*-??-files")
         }
     
@@ -142,15 +142,15 @@ try {
             }
         }
     
-        if ($caches.Contains('all') -or $caches.Contains('alSourceCache')) {
+        if ($caches.Contains('all') -or $caches.Contains('alsourcecache')) {
             $folders += @("extensions\original-*-??-al")
         }
     
-        if ($caches.Contains('all') -or $caches.Contains('applicationCache')) {
+        if ($caches.Contains('all') -or $caches.Contains('applicationcache')) {
             $folders += @("extensions\applications-*-??","extensions\sandbox-applications-*-??","extensions\onprem-applications-*-??")
         }
 
-        if ($caches.Contains('all') -or $caches.Contains('compilerFolders')) {
+        if ($caches.Contains('all') -or $caches.Contains('compilerfolders')) {
             # Remove CompilerFolders created 24h ago or earlier
             Push-Location -path $bcContainerHelperConfig.hostHelperFolder
             $compilerPath = Join-Path $bcContainerHelperConfig.hostHelperFolder 'compiler'
@@ -161,7 +161,7 @@ try {
             Pop-Location
         }
 
-        if ($caches.Contains('all') -or $caches.Contains('bakFolderCache')) {
+        if ($caches.Contains('all') -or $caches.Contains('bakfoldercache')) {
             $folders += @("sandbox-*-bakfolders","onprem-*-bakfolders")
         }
     
