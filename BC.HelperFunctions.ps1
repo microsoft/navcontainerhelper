@@ -22,6 +22,7 @@ function Get-ContainerHelperConfig {
             "genericImageNameFilesOnly" = 'mcr.microsoft.com/businesscentral:{1}-filesonly'
             "usePsSession" = $true
             "usePwshForBc24" = $true
+            "usePsSessionForBc27" = $false
             "usePsSessionForBc28" = $false
             "useSslForWinRmSession" = $true
             "useWinRmSession" = "allow"   # allow, always, never
@@ -44,6 +45,7 @@ function Get-ContainerHelperConfig {
             "DOCKER_SCAN_SUGGEST" = $false
             "psSessionTimeout" = 0
             "artifactDownloadTimeout" = 600
+            "artifactDownloadConnections" = 8
             "defaultDownloadTimeout" = 120
             "baseUrl" = "https://businesscentral.dynamics.com"
             "apiBaseUrl" = "https://api.businesscentral.dynamics.com"
