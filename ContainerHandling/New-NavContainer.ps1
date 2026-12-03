@@ -2068,7 +2068,39 @@ if (-not `$restartingInstance) {
                 Copy-Item -Path (Join-Path $zipName "$devCountry\*.app") -Destination "c:\Applications\BaseApp\Test" -Force
             } -argumentList (Get-BcContainerPath -containerName $containerName -path $zipName), $devcountry
         }
-    
+
+        # C/SIDE uses the local Cronus.flf when starting finsql.exe.
+        # Replace the demo license before importing test objects or exporting application objects.
+        if ($includeCSide) {
+            $csideLicenseFile = Join-Path $myFolder "license.flf"
+
+            if (Test-Path $csideLicenseFile) {
+                Write-Host "Replacing C/SIDE demo licenses with supplied license"
+
+                Invoke-ScriptInBcContainer `
+                    -containerName $containerName `
+                    -scriptblock {
+                        Param($licenseFile)
+
+                        $clientFolders = @(
+                            Get-Item "C:\Program Files (x86)\Microsoft Dynamics NAV\*\RoleTailored Client" -ErrorAction Stop
+                            Get-Item "C:\navpfiles\*\RoleTailored Client" -ErrorAction Stop
+                        )
+
+                        foreach ($clientFolder in $clientFolders) {
+                            Copy-Item `
+                                -Path $licenseFile `
+                                -Destination (Join-Path $clientFolder.FullName "Cronus.flf") `
+                                -Force
+                        }
+                    } `
+                    -argumentList (
+                        Get-BcContainerPath `
+                            -containerName $containerName `
+                            -path $csideLicenseFile
+                    )
+            }
+        }
         $sqlCredential = $databaseCredential
         if ($sqlCredential -eq $null -and $auth -eq "NavUserPassword") {
             $sqlCredential = New-Object System.Management.Automation.PSCredential ('sa', $credential.Password)
@@ -2108,33 +2140,6 @@ if (-not `$restartingInstance) {
     
         if ($includeCSide) {
             $winClientFolder = (Get-Item "$programFilesFolder\*\RoleTailored Client").FullName
-            # C/SIDE uses the local Cronus.flf during object export.
-            # Replace the demo license with the supplied .flf as the demo license may have expired.
-            $csideLicenseFile = Join-Path $myFolder "license.flf"
-            if (Test-Path $csideLicenseFile) {
-                Write-Host "Replacing C/SIDE demo license with supplied license"
-
-                Invoke-ScriptInBcContainer `
-                    -containerName $containerName `
-                    -scriptblock {
-                        Param($licenseFile)
-
-                        $winClientFolder = (
-                            Get-Item "C:\Program Files (x86)\Microsoft Dynamics NAV\*\RoleTailored Client"
-                        ).FullName
-
-                        Copy-Item `
-                            -Path $licenseFile `
-                            -Destination (Join-Path $winClientFolder "Cronus.flf") `
-                            -Force
-                    } `
-                    -argumentList (
-                        Get-BcContainerPath `
-                            -containerName $containerName `
-                            -path $csideLicenseFile
-                    )
-            }
-            New-DesktopShortcut -Name "$containerName Windows Client" -TargetPath "$WinClientFolder\Microsoft.Dynamics.Nav.Client.exe" -Arguments "-settings:ClientUserSettings.config" -Shortcuts $shortcuts
             New-DesktopShortcut -Name "$containerName WinClient Debugger" -TargetPath "$WinClientFolder\Microsoft.Dynamics.Nav.Client.exe" -Arguments "-settings:ClientUserSettings.config ""DynamicsNAV:////debug""" -Shortcuts $shortcuts
     
             $databaseInstance = $customConfig.DatabaseInstance
