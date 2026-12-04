@@ -6,7 +6,11 @@
     [string] $clientContextScriptPath = $null
 )
 
-$antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Internal.AntiSSRF.dll'
+# Newer platform versions ship the public Microsoft.Security.AntiSSRF.dll and a .NET 10 client assembly, which requires PowerShell 7.6 or later.
+$antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Security.AntiSSRF.dll'
+if (!(Test-Path $antiSSRFdll)) {
+    $antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Internal.AntiSSRF.dll'
+}
 
 # Load DLL's
 Add-type -Path $newtonSoftDllPath
