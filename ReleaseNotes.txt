@@ -2,6 +2,7 @@
 Fix case-insensitive cache selection in Flush-ContainerHelperCache so explicitly selected source, files, application, backup and compiler caches are flushed.
 Issue 4153 GetHypervState "Class not registered" error not caught on non-English Windows locales
 Handle Windows-style ZIP paths when extracting BC artifacts on Linux.
+Issue 4246 Get-BCArtifactUrl: -select Daily and -select Weekly can now be combined with -version (e.g. -version 29 -select Weekly) to get the daily or weekly build of a given major or major.minor. In AL-Go this enables artifact settings like "//29//weekly".
 
 6.1.20
 Exclude Test Runner Tests from automatic test toolkit import, including runner-only mode. The app remains in artifact packages for explicit installation.
