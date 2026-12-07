@@ -133,6 +133,11 @@ try {
         Copy-Item -Path (Join-Path $PSScriptRoot "PsTestFunctions.ps1") -Destination $PsTestFunctionsPath -Force
         Copy-Item -Path (Join-Path $PSScriptRoot "ClientContext.ps1") -Destination $ClientContextPath -Force
     }
+    else {
+        # Refresh the cached scripts so a helper upgrade takes effect for existing containers
+        Copy-Item -Path (Join-Path $PSScriptRoot "PsTestFunctions.ps1") -Destination $PsTestFunctionsPath -Force
+        Copy-Item -Path (Join-Path $PSScriptRoot "ClientContext.ps1") -Destination $ClientContextPath -Force
+    }
 
     if ($connectFromHost) {
         $newtonSoftDllPath = Join-Path $PsTestToolFolder "Newtonsoft.Json.dll"
@@ -151,9 +156,12 @@ try {
             $clientDllPath = "C:\Test Assemblies\Microsoft.Dynamics.Framework.UI.Client.dll"
             if (!(Test-Path $myClientDllPath)) {
                 Copy-Item -Path $clientDllPath -Destination $myClientDllPath
-                $antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Internal.AntiSSRF.dll'
-                if (Test-Path $antiSSRFdll) {
-                    Copy-Item -Path $antiSSRFdll -Destination ([System.IO.Path]::GetDirectoryName($myClientDllPath))
+            }
+            foreach ($antiSSRFdllName in @('Microsoft.Security.AntiSSRF.dll', 'Microsoft.Internal.AntiSSRF.dll')) {
+                $antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) $antiSSRFdllName
+                $myAntiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($myClientDllPath)) $antiSSRFdllName
+                if ((Test-Path $antiSSRFdll) -and !(Test-Path $myAntiSSRFdll)) {
+                    Copy-Item -Path $antiSSRFdll -Destination $myAntiSSRFdll
                 }
             }
         } -argumentList $newtonSoftDllPath, $clientDllPath

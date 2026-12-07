@@ -141,6 +141,10 @@ try {
         New-Item -Path $testAssembliesDestination -ItemType Directory | Out-Null
         Copy-Item -Path (Join-Path $testAssembliesFolder 'Newtonsoft.Json.dll') -Destination $testAssembliesDestination -Force -ErrorAction SilentlyContinue
         Copy-Item -Path (Join-Path $testAssembliesFolder 'Microsoft.Dynamics.Framework.UI.Client.dll') -Destination $testAssembliesDestination -Force
+        # The client DLL depends on AntiSSRF (public or internal); the internal library also needs System.Threading.Tasks.Extensions.dll
+        foreach ($dependencyName in @('Microsoft.Security.AntiSSRF.dll', 'Microsoft.Internal.AntiSSRF.dll', 'System.Threading.Tasks.Extensions.dll')) {
+            Copy-Item -Path (Join-Path $testAssembliesFolder $dependencyName) -Destination $testAssembliesDestination -Force -ErrorAction SilentlyContinue
+        }
         $mockAssembliesFolder = Join-Path $testAssembliesFolder "Mock Assemblies" -Resolve
         Copy-Item -Path $mockAssembliesFolder -Filter '*.dll' -Destination $dllsPath -Recurse
         # Use questionmark as different versions of BC have different casing of the folder name (extensions/Extensions and applications/Applications)
