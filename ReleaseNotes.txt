@@ -1,4 +1,5 @@
 6.1.21
+New-ALGoRepo recognizes apps depending on Application Test Library as test apps.
 Support the public Microsoft.Security.AntiSSRF.dll shipped by newer Business Central platform versions when running tests (including -connectFromHost, Run-ConnectionTestToBcContainer and compiler folders), falling back to Microsoft.Internal.AntiSSRF.dll. Cached host test tool scripts are refreshed on each run.
 Fix case-insensitive cache selection in Flush-ContainerHelperCache so explicitly selected source, files, application, backup and compiler caches are flushed.
 Issue 4153 GetHypervState "Class not registered" error not caught on non-English Windows locales
