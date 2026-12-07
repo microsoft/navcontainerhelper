@@ -7,14 +7,16 @@
 )
 
 # Newer platform versions ship the public Microsoft.Security.AntiSSRF.dll and a .NET 10 client assembly, which requires PowerShell 7.6 or later.
-$antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Security.AntiSSRF.dll'
-if (!(Test-Path $antiSSRFdll)) {
-    $antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Internal.AntiSSRF.dll'
-}
+$publicAntiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Security.AntiSSRF.dll'
+$antiSSRFdll = Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'Microsoft.Internal.AntiSSRF.dll'
 
 # Load DLL's
 Add-type -Path $newtonSoftDllPath
-if (Test-Path $antiSSRFdll) {
+if (Test-Path $publicAntiSSRFdll) {
+    # The public library does not depend on System.Threading.Tasks.Extensions on .NET.
+    Add-Type -Path $publicAntiSSRFdll
+}
+elseif (Test-Path $antiSSRFdll) {
     $Threading = [Reflection.Assembly]::LoadFile((Join-Path ([System.IO.Path]::GetDirectoryName($clientDllPath)) 'System.Threading.Tasks.Extensions.dll'))
     $onAssemblyResolve = [System.ResolveEventHandler] {
         param($sender, $e)
