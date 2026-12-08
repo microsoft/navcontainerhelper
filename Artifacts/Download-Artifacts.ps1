@@ -47,7 +47,12 @@ function Download-Artifacts {
         $zipFile = Join-Path ([System.IO.Path]::GetTempPath()) "$([Guid]::NewGuid().ToString()).zip"
         $retry = $false
         do {
-            Download-File -sourceUrl $artifactUrl -destinationFile $zipFile -timeout $timeout
+            if ($bcContainerHelperConfig.artifactDownloadConnections -gt 0) {
+                DownloadFileParallel -sourceUrl (ReplaceCDN -sourceUrl $artifactUrl) -destinationFile $zipFile -timeout $timeout
+            }
+            else {
+                Download-File -sourceUrl $artifactUrl -destinationFile $zipFile -timeout $timeout
+            }
             Write-Host "Unpacking artifact to tmp folder " -NoNewline
             try {
                 Expand-7zipArchive -Path $zipFile -DestinationPath $tmpFolder -use7zipIfAvailable:(!$retry)
@@ -58,15 +63,13 @@ function Download-Artifacts {
                 if (Test-Path $tmpFolder) {
                     Remove-Item $tmpFolder -Recurse -Force
                 }
-                if ($retry) {
-                    throw "Error trying to unpack artifact, downloaded package is corrupt"
+                if (!$retry -and $artifactUrl -match '^https:\/\/(.+)\.azureedge\.net\/(.*)$') {
+                    Write-Host "Error unpacking platform artifact downloaded from CDN, retrying download from direct download URL. Error was $($_.Exception.Message)"
+                    $artifactUrl = "https://$($Matches[1]).blob.core.windows.net/$($Matches[2])"
+                    $retry = $true
                 }
                 else {
-                    if ($artifactUrl -match '^https:\/\/(.+)\.azureedge\.net\/(.*)$') {
-                        Write-Host "Error unpacking platform artifact downloaded from CDN, retrying download from direct download URL"
-                        $artifactUrl = "https://$($Matches[1]).blob.core.windows.net/$($Matches[2])"
-                        $retry = $true
-                    }
+                    throw "Error trying to unpack artifact, downloaded package is corrupt. Error was $($_.Exception.Message)"
                 }
             }
         } while ($retry)
@@ -314,4 +317,5 @@ finally {
     TrackTrace -telemetryScope $telemetryScope
 }
 }
+
 Export-ModuleMember -Function Download-Artifacts

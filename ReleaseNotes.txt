@@ -1,5 +1,14 @@
-6.1.20
+6.1.21
+New-ALGoRepo recognizes apps depending on Application Test Library as test apps.
+Support the public Microsoft.Security.AntiSSRF.dll shipped by newer Business Central platform versions when running tests (including -connectFromHost, Run-ConnectionTestToBcContainer and compiler folders), falling back to Microsoft.Internal.AntiSSRF.dll. Cached host test tool scripts are refreshed on each run.
+Fix case-insensitive cache selection in Flush-ContainerHelperCache so explicitly selected source, files, application, backup and compiler caches are flushed.
+Issue 4153 GetHypervState "Class not registered" error not caught on non-English Windows locales
+Handle Windows-style ZIP paths when extracting BC artifacts on Linux.
 Fix Publish-BcContainerApp -sync failing on BC29 containers with 'The value Ignore is not supported for an ActionPreference variable' (Sync-NavApp was invoked with -WarningAction Ignore, which Windows PowerShell rejects for advanced functions)
+
+6.1.20
+Exclude Test Runner Tests from automatic test toolkit import, including runner-only mode. The app remains in artifact packages for explicit installation.
+Download-Artifacts downloads artifact packages using parallel range requests (default 8 connections, configurable with artifactDownloadConnections in bcContainerHelperConfig) with retry on stalled or failed ranges. Set artifactDownloadConnections to 0 to use single stream download.
 
 6.1.19
 Add Parameter allowPrerelease to Publish-BcNuGetPackageToContainer

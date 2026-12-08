@@ -157,6 +157,11 @@ try {
             Set-Location $location
 
             # Pre-load AntiSSRF.dll with assembly resolver to prevent LoaderException (issue #4062)
+            $publicAntiSSRFPath = Join-Path $location "Internal\Microsoft.Security.AntiSSRF.dll"
+            if (Test-Path $publicAntiSSRFPath) {
+                # The public library does not depend on System.Threading.Tasks.Extensions on .NET.
+                Add-Type -Path $publicAntiSSRFPath
+            }
             $antiSSRFPath = Join-Path $location "Internal\Microsoft.Internal.AntiSSRF.dll"
             if (Test-Path $antiSSRFPath) {
                 $threadingDllPath = Join-Path $location "Internal\System.Threading.Tasks.Extensions.dll"
@@ -207,6 +212,11 @@ try {
             Write-Host "Running Performance Tests$($durationString)..."
 
             # Pre-load AntiSSRF.dll with assembly resolver to prevent LoaderException (issue #4062)
+            $publicAntiSSRFPath = Join-Path (Get-Location) "Internal\Microsoft.Security.AntiSSRF.dll"
+            if (Test-Path $publicAntiSSRFPath) {
+                # The public library does not depend on System.Threading.Tasks.Extensions on .NET.
+                Add-Type -Path $publicAntiSSRFPath
+            }
             $antiSSRFPath = Join-Path (Get-Location) "Internal\Microsoft.Internal.AntiSSRF.dll"
             if (Test-Path $antiSSRFPath) {
                 $threadingDllPath = "C:\Test Assemblies\System.Threading.Tasks.Extensions.dll"
