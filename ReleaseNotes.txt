@@ -4,6 +4,7 @@ Support the public Microsoft.Security.AntiSSRF.dll shipped by newer Business Cen
 Fix case-insensitive cache selection in Flush-ContainerHelperCache so explicitly selected source, files, application, backup and compiler caches are flushed.
 Issue 4153 GetHypervState "Class not registered" error not caught on non-English Windows locales
 Handle Windows-style ZIP paths when extracting BC artifacts on Linux.
+Fix Publish-BcContainerApp -sync failing on BC29 containers with 'The value Ignore is not supported for an ActionPreference variable' (Sync-NavApp was invoked with -WarningAction Ignore, which Windows PowerShell rejects for advanced functions)
 
 6.1.20
 Exclude Test Runner Tests from automatic test toolkit import, including runner-only mode. The app remains in artifact packages for explicit installation.
