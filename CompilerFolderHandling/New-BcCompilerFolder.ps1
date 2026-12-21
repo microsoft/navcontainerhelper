@@ -194,12 +194,42 @@ try {
     }
 
     $dotNetSharedFolder = Join-Path $dllsPath 'shared'
-    if ($version -ge "22.0.0.0" -and (!(Test-Path $dotNetSharedFolder)) -and ($dotNetRuntimeVersionInstalled -lt [System.Version]$bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)) {
-        if ("$dotNetRuntimeVersionInstalled" -eq "0.0.0") {
+    $dotNetVersionForCompilerFolder = $dotNetRuntimeVersionInstalled
+    if ($isWindows -and $version -ge "22.0.0.0" -and !(Test-Path $dotNetSharedFolder) -and ($dotNetVersionForCompilerFolder -lt [System.Version]$bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)) {
+        # Modern runtimes excluded by module initialization may still match this artifact.
+        $manifestFolder = if ($cacheFolder) { $cacheFolder } else { $compilerFolder }
+        $manifestFile = Join-Path $manifestFolder 'manifest.json'
+        $requiredDotNetMajor = 0
+        if (Test-Path $manifestFile) {
+            try {
+                $manifest = Get-Content $manifestFile -Encoding UTF8 | ConvertFrom-Json
+                if ($manifest.PSObject.Properties['dotNetVersion'] -and $manifest.dotNetVersion) {
+                    $requiredDotNetMajor = ([System.Version]$manifest.dotNetVersion).Major
+                }
+            }
+            catch {
+                Write-Host "Warning: Could not read manifest.json from compiler folder or cache: $($_.Exception.Message)"
+            }
+        }
+        $dotNetCorePath = 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App'
+        if ($requiredDotNetMajor -gt 0 -and (Test-Path $dotNetCorePath)) {
+            $matchingVersion = Get-ChildItem $dotNetCorePath -Directory | ForEach-Object {
+                $runtimeVersion = $null
+                if ([System.Version]::TryParse($_.Name, [ref]$runtimeVersion)) {
+                    $runtimeVersion
+                }
+            } | Where-Object { $_.Major -eq $requiredDotNetMajor } | Sort-Object -Descending | Select-Object -First 1
+            if ($matchingVersion -and (Test-Path "C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App\$matchingVersion")) {
+                $dotNetVersionForCompilerFolder = $matchingVersion
+            }
+        }
+    }
+    if ($version -ge "22.0.0.0" -and (!(Test-Path $dotNetSharedFolder)) -and ($dotNetVersionForCompilerFolder -lt [System.Version]$bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)) {
+        if ("$dotNetVersionForCompilerFolder" -eq "0.0.0") {
             Write-Host "dotnet runtime version is not installed/cannot be used"
         }
         else {
-            Write-Host "dotnet runtime version $dotNetRuntimeVersionInstalled is installed, but minimum required version is $($bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)"
+            Write-Host "dotnet runtime version $dotNetVersionForCompilerFolder is installed, but minimum required version is $($bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)"
         }
         Write-Host "Downloading minimum required dotnet version from $($bcContainerHelperConfig.MinimumDotNetRuntimeVersionUrl)"
         $dotnetFolder = Join-Path $compilerFolder 'dotnet'
