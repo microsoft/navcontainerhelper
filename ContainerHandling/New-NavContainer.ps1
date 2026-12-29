@@ -2140,6 +2140,7 @@ if (-not `$restartingInstance) {
     
         if ($includeCSide) {
             $winClientFolder = (Get-Item "$programFilesFolder\*\RoleTailored Client").FullName
+            New-DesktopShortcut -Name "$containerName Windows Client" -TargetPath "$WinClientFolder\Microsoft.Dynamics.Nav.Client.exe" -Arguments "-settings:ClientUserSettings.config" -Shortcuts $shortcuts
             New-DesktopShortcut -Name "$containerName WinClient Debugger" -TargetPath "$WinClientFolder\Microsoft.Dynamics.Nav.Client.exe" -Arguments "-settings:ClientUserSettings.config ""DynamicsNAV:////debug""" -Shortcuts $shortcuts
     
             $databaseInstance = $customConfig.DatabaseInstance
