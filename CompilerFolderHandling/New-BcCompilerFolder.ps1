@@ -194,7 +194,18 @@ try {
     }
 
     $dotNetSharedFolder = Join-Path $dllsPath 'shared'
-    if ($version -ge "22.0.0.0" -and (!(Test-Path $dotNetSharedFolder)) -and ($dotNetRuntimeVersionInstalled -lt [System.Version]$bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)) {
+    $requiredDotNetVersion = $null
+    if ($version -ge "22.0.0.0" -and !(Test-Path $dotNetSharedFolder)) {
+        $manifestFolder = if ($cacheFolder) { $cacheFolder } else { $compilerFolder }
+        $manifestFile = Join-Path $manifestFolder 'manifest.json'
+        if (Test-Path $manifestFile) {
+            $requiredDotNetVersion = (Get-Content -Path $manifestFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).dotNetVersion
+            if ($requiredDotNetVersion) {
+                Write-Host "Ensure .NET $requiredDotNetVersion and ASP.NET Core $requiredDotNetVersion are installed."
+            }
+        }
+    }
+    if ($version -ge "22.0.0.0" -and (!(Test-Path $dotNetSharedFolder)) -and !$requiredDotNetVersion -and ($dotNetRuntimeVersionInstalled -lt [System.Version]$bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)) {
         if ("$dotNetRuntimeVersionInstalled" -eq "0.0.0") {
             Write-Host "dotnet runtime version is not installed/cannot be used"
         }
