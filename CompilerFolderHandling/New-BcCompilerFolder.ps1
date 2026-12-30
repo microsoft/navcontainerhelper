@@ -4,8 +4,6 @@
  .DESCRIPTION
   Create a folder containing all the necessary pieces from the artifacts to compile apps without the need of a container
   Returns a compilerFolder path, which can be used for functions like Compile-AppWithBcCompilerFolder or Remove-BcCompilerFolder
-  On Windows, a matching installed .NET and ASP.NET Core runtime pair for the artifact manifest's dotNetVersion avoids the fallback runtime download.
-  Existing cached shared runtime folders are reused without checking or replacing their runtime version.
  .PARAMETER artifactUrl
   Artifacts URL to download the compiler and all .app files from
  .PARAMETER platformArtifactUrl
@@ -196,49 +194,7 @@ try {
     }
 
     $dotNetSharedFolder = Join-Path $dllsPath 'shared'
-    $matchingDotNetRuntimeVersion = $null
-    if ($isWindows -and $version -ge "22.0.0.0" -and !(Test-Path $dotNetSharedFolder)) {
-        $manifestFolder = if ($cacheFolder) { $cacheFolder } else { $compilerFolder }
-        $manifestFile = Join-Path $manifestFolder 'manifest.json'
-        if (Test-Path $manifestFile) {
-            try {
-                $manifest = Get-Content -Path $manifestFile -Encoding UTF8 -Raw -ErrorAction Stop | ConvertFrom-Json
-                if ($manifest.dotNetVersion) {
-                    $requiredVersion = $null
-                    if ([System.Version]::TryParse($manifest.dotNetVersion, [ref]$requiredVersion)) {
-                        $requiredDotNetMajor = $requiredVersion.Major
-                    }
-                    elseif ($manifest.dotNetVersion -match '^(\d+)') {
-                        $requiredDotNetMajor = [int]$Matches[1]
-                    }
-                    else {
-                        throw "Invalid dotNetVersion '$($manifest.dotNetVersion)' in manifest.json."
-                    }
-
-                    $dotNetCorePath = 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App'
-                    if (Test-Path $dotNetCorePath) {
-                        $matchingDotNetRuntimeVersion = Get-ChildItem -Path $dotNetCorePath -Directory -ErrorAction Stop | ForEach-Object {
-                            $runtimeVersion = $null
-                            if (![System.Version]::TryParse($_.Name, [ref]$runtimeVersion)) {
-                                Write-Verbose "Skipping unrecognized .NET runtime version '$($_.Name)'"
-                            }
-                            elseif ($runtimeVersion.Major -eq $requiredDotNetMajor -and
-                                (Test-Path "C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App\$runtimeVersion" -PathType Container)) {
-                                $runtimeVersion
-                            }
-                        } | Sort-Object -Descending | Select-Object -First 1
-                    }
-                    if ($matchingDotNetRuntimeVersion) {
-                        Write-Host "Using installed .NET $matchingDotNetRuntimeVersion (artifact requires .NET $requiredDotNetMajor)"
-                    }
-                }
-            }
-            catch {
-                Write-Host "Warning: Could not resolve installed .NET runtime from manifest.json: $($_.Exception.Message)"
-            }
-        }
-    }
-    if ($version -ge "22.0.0.0" -and (!(Test-Path $dotNetSharedFolder)) -and !$matchingDotNetRuntimeVersion -and ($dotNetRuntimeVersionInstalled -lt [System.Version]$bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)) {
+    if ($version -ge "22.0.0.0" -and (!(Test-Path $dotNetSharedFolder)) -and ($dotNetRuntimeVersionInstalled -lt [System.Version]$bcContainerHelperConfig.MinimumDotNetRuntimeVersionStr)) {
         if ("$dotNetRuntimeVersionInstalled" -eq "0.0.0") {
             Write-Host "dotnet runtime version is not installed/cannot be used"
         }
