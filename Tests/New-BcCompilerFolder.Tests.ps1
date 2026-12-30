@@ -17,7 +17,6 @@ BeforeAll {
     function Download-File { param($sourceUrl, $destinationFile) }
     function Expand-7zipArchive { param($Path, $DestinationPath) }
     function GetAppInfo { param($AppFiles, $compilerFolder, $cacheAppinfoPath) }
-    function dotnet {}
 
     if ($PSVersionTable.PSEdition -eq 'Desktop') {
         $isWindows = $true
@@ -53,17 +52,23 @@ Describe 'New-BcCompilerFolder manifest-aware runtime fallback' {
             MinimumDotNetRuntimeVersionUrl = 'https://example.invalid/dotnet-sdk-6.zip'
         }
         $dotNetRuntimeVersionInstalled = [version]'0.0.0'
-        $script:runtimeOutput = @(
-            'Microsoft.NETCore.App 10.0.1 [C:\dotnet\shared\Microsoft.NETCore.App]'
-            'Microsoft.AspNetCore.App 10.0.1 [C:\dotnet\shared\Microsoft.AspNetCore.App]'
-        )
+        $script:netCoreVersions = @('10.0.1')
+        $script:aspNetCoreVersions = @('10.0.1')
         $options = @{
             artifactUrl = 'https://example.invalid/sandbox/30.0.0.0/w1'
             containerName = 'test'
         }
         Mock Write-Host {}
         Mock Download-Artifacts { @($appArtifacts, $platformArtifacts) }
-        Mock dotnet { $script:runtimeOutput }
+        Mock Test-Path { $script:netCoreVersions.Count -gt 0 } -ParameterFilter {
+            $Path -eq 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App'
+        }
+        Mock Get-ChildItem {
+            $script:netCoreVersions | ForEach-Object { [pscustomobject]@{ Name = $_ } }
+        } -ParameterFilter { $Path -eq 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App' }
+        Mock Test-Path { $script:aspNetCoreVersions -contains (Split-Path $Path -Leaf) } -ParameterFilter {
+            $Path -like 'C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App\*'
+        }
         Mock Download-File { Set-Content -Path $destinationFile -Value '' }
         Mock Expand-7zipArchive {
             if ($Path -like '*ALLanguage.vsix') {
@@ -94,14 +99,8 @@ Describe 'New-BcCompilerFolder manifest-aware runtime fallback' {
     }
 
     It 'chooses the highest common version rather than an unpaired higher patch or another major' {
-        $script:runtimeOutput += @(
-            'Microsoft.NETCore.App 10.0.9 [C:\dotnet\shared\Microsoft.NETCore.App]'
-            'Microsoft.AspNetCore.App 10.0.9 [C:\dotnet\shared\Microsoft.AspNetCore.App]'
-            'Microsoft.NETCore.App 10.0.10 [C:\dotnet\shared\Microsoft.NETCore.App]'
-            'Microsoft.NETCore.App 11.0.0 [C:\dotnet\shared\Microsoft.NETCore.App]'
-            'Microsoft.AspNetCore.App 11.0.0 [C:\dotnet\shared\Microsoft.AspNetCore.App]'
-            'Microsoft.NETCore.App 10.0.11-preview.1 [C:\dotnet\shared\Microsoft.NETCore.App]'
-        )
+        $script:netCoreVersions += @('10.0.9', '10.0.10', '11.0.0', '10.0.11-preview.1')
+        $script:aspNetCoreVersions += @('10.0.9', '11.0.0')
         $result = New-BcCompilerFolder @options
 
         Join-Path $result 'dlls\shared' | Should -Not -Exist
@@ -112,12 +111,13 @@ Describe 'New-BcCompilerFolder manifest-aware runtime fallback' {
     }
 
     It 'retains the fallback for <scenario>' -ForEach @(
-        @{ scenario = 'missing ASP.NET runtime'; runtimes = @('Microsoft.NETCore.App 10.0.1 [C:\dotnet]') }
-        @{ scenario = 'missing .NET runtime'; runtimes = @('Microsoft.AspNetCore.App 10.0.1 [C:\dotnet]') }
-        @{ scenario = 'different patch versions'; runtimes = @('Microsoft.NETCore.App 10.0.1 [C:\dotnet]', 'Microsoft.AspNetCore.App 10.0.2 [C:\dotnet]') }
-        @{ scenario = 'different major'; runtimes = @('Microsoft.NETCore.App 9.0.1 [C:\dotnet]', 'Microsoft.AspNetCore.App 9.0.1 [C:\dotnet]') }
+        @{ scenario = 'missing ASP.NET runtime'; netCore = @('10.0.1'); aspNetCore = @() }
+        @{ scenario = 'missing .NET runtime'; netCore = @(); aspNetCore = @('10.0.1') }
+        @{ scenario = 'different patch versions'; netCore = @('10.0.1'); aspNetCore = @('10.0.2') }
+        @{ scenario = 'different major'; netCore = @('9.0.1'); aspNetCore = @('9.0.1') }
     ) {
-        $script:runtimeOutput = $runtimes
+        $script:netCoreVersions = $netCore
+        $script:aspNetCoreVersions = $aspNetCore
         $result = New-BcCompilerFolder @options
 
         Join-Path $result 'dlls\shared\Microsoft.NETCore.App\6.0.0\System.Runtime.dll' | Should -Exist
@@ -140,7 +140,9 @@ Describe 'New-BcCompilerFolder manifest-aware runtime fallback' {
 
         Test-Path (Join-Path $result 'dlls\shared') | Should -Be ([bool]$downloads)
         Should -Invoke Download-File -Times $downloads -Exactly
-        Should -Invoke dotnet -Times 0
+        Should -Invoke Get-ChildItem -Times 0 -ParameterFilter {
+            $Path -eq 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App'
+        }
     }
 
     It 'accepts a major-only manifest version' {
@@ -173,16 +175,17 @@ Describe 'New-BcCompilerFolder manifest-aware runtime fallback' {
 
     It 'does not repair an existing cached shared folder when a matching runtime becomes available' {
         $options.cacheFolder = Join-Path $root 'cache'
-        $script:runtimeOutput = @()
+        $script:netCoreVersions = @()
+        $script:aspNetCoreVersions = @()
         New-BcCompilerFolder @options | Out-Null
-        $script:runtimeOutput = @(
-            'Microsoft.NETCore.App 10.0.1 [C:\dotnet]'
-            'Microsoft.AspNetCore.App 10.0.1 [C:\dotnet]'
-        )
+        $script:netCoreVersions = @('10.0.1')
+        $script:aspNetCoreVersions = @('10.0.1')
         $result = New-BcCompilerFolder @options
 
         Get-Content (Join-Path $result 'dlls\shared\Microsoft.NETCore.App\6.0.0\System.Runtime.dll') | Should -Be 'fallback'
         Should -Invoke Download-File -Times 1 -Exactly
-        Should -Invoke dotnet -Times 1 -Exactly
+        Should -Invoke Test-Path -Times 1 -Exactly -ParameterFilter {
+            $Path -eq 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App'
+        }
     }
 }

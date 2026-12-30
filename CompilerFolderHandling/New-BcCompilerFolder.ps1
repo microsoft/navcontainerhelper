@@ -215,21 +215,19 @@ try {
                         throw "Invalid dotNetVersion '$($manifest.dotNetVersion)' in manifest.json."
                     }
 
-                    $runtimes = @{}
-                    $runtimeOutput = dotnet --list-runtimes
-                    foreach ($runtime in ($runtimeOutput | ConvertFrom-Csv -Delimiter ' ' -Header 'name', 'version')) {
-                        $runtimeVersion = $null
-                        if (![System.Version]::TryParse($runtime.version, [ref]$runtimeVersion)) {
-                            Write-Verbose "Skipping unrecognized .NET runtime version '$($runtime.version)'"
-                            continue
-                        }
-                        if ($runtimeVersion.Major -eq $requiredDotNetMajor) {
-                            $runtimes[$runtime.name] = @($runtimes[$runtime.name]) + $runtimeVersion
-                        }
+                    $dotNetCorePath = 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App'
+                    if (Test-Path $dotNetCorePath) {
+                        $matchingDotNetRuntimeVersion = Get-ChildItem -Path $dotNetCorePath -Directory -ErrorAction Stop | ForEach-Object {
+                            $runtimeVersion = $null
+                            if (![System.Version]::TryParse($_.Name, [ref]$runtimeVersion)) {
+                                Write-Verbose "Skipping unrecognized .NET runtime version '$($_.Name)'"
+                            }
+                            elseif ($runtimeVersion.Major -eq $requiredDotNetMajor -and
+                                (Test-Path "C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App\$runtimeVersion" -PathType Container)) {
+                                $runtimeVersion
+                            }
+                        } | Sort-Object -Descending | Select-Object -First 1
                     }
-                    $matchingDotNetRuntimeVersion = $runtimes['Microsoft.NETCore.App'] | Where-Object {
-                        $_ -and $runtimes['Microsoft.AspNetCore.App'] -contains $_
-                    } | Sort-Object -Descending | Select-Object -First 1
                     if ($matchingDotNetRuntimeVersion) {
                         Write-Host "Using installed .NET $matchingDotNetRuntimeVersion (artifact requires .NET $requiredDotNetMajor)"
                     }
