@@ -199,7 +199,10 @@ try {
         $manifestFolder = if ($cacheFolder) { $cacheFolder } else { $compilerFolder }
         $manifestFile = Join-Path $manifestFolder 'manifest.json'
         if (Test-Path $manifestFile) {
-            $requiredDotNetVersion = (Get-Content -Path $manifestFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).dotNetVersion
+            $manifest = Get-Content -Path $manifestFile -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            if ($null -ne $manifest -and $null -ne $manifest.PSObject.Properties['dotNetVersion']) {
+                $requiredDotNetVersion = $manifest.dotNetVersion
+            }
             if ($requiredDotNetVersion) {
                 Write-Host "Ensure .NET $requiredDotNetVersion and ASP.NET Core $requiredDotNetVersion are installed."
             }
